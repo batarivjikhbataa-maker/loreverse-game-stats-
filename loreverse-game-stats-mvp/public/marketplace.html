@@ -24,9 +24,12 @@ async function load(){
  document.querySelectorAll(".report").forEach(b=>b.onclick=async()=>{const reason=prompt("Мэдээлэх шалтгаан:");if(!reason)return;const r=await fetch("/api/marketplace/listings/"+encodeURIComponent(b.dataset.id)+"/report",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({reason})});const d=await r.json();alert(d.message||d.error||"Хүсэлт илгээгдлээ")});
  }catch(e){$("listings").innerHTML='<div class="empty">'+esc(e.message)+'</div>'}
 }
-$("filter").onclick=load;$("show-form").onclick=()=>{$("form-wrap").hidden=false;$("form-wrap").scrollIntoView({behavior:"smooth"})};$("cancel").onclick=()=>{$("form-wrap").hidden=true};
+const draftKey="loreverse.marketplace.draft.v1";
+function restoreDraft(){try{const raw=sessionStorage.getItem(draftKey);if(!raw)return;const draft=JSON.parse(raw);for(const [key,value] of Object.entries(draft)){const field=document.querySelector('[name="'+key+'"]');if(field&&typeof value==="string")field.value=value;}$("form-wrap").hidden=false;$("status").textContent="Steam нэвтрэлт амжилттай. Зарны мэдээллийг сэргээлээ. Дахин илгээх товчийг дарна уу.";}catch{sessionStorage.removeItem(draftKey)}}
+$("filter").onclick=load;$("show-form").onclick=()=>{$("form-wrap").hidden=false;$("form-wrap").scrollIntoView({behavior:"smooth"})};$("cancel").onclick=()=>{$("form-wrap").hidden=true;sessionStorage.removeItem(draftKey)};
 $("listing-form").onsubmit=async e=>{e.preventDefault();const f=new FormData(e.currentTarget);const images=String(f.get("images")||"").split(/\n+/).map(x=>x.trim()).filter(Boolean);const payload={gameId:f.get("gameId"),title:f.get("title"),description:f.get("description"),priceMnt:Number(f.get("priceMnt")),accountLevel:f.get("accountLevel"),serverRegion:f.get("serverRegion"),images};$("submit").disabled=true;$("status").textContent="Илгээж байна…";
- try{const r=await fetch("/api/marketplace/listings",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)});const d=await r.json();if(r.status===401){location.href="/auth/steam";return}if(!r.ok)throw Error(d.error||"Зар илгээхэд алдаа гарлаа");$("status").textContent=d.message;$("listing-form").reset()}catch(err){$("status").textContent=err.message}finally{$("submit").disabled=false}
+ try{const r=await fetch("/api/marketplace/listings",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)});const d=await r.json();if(r.status===401){sessionStorage.setItem(draftKey,JSON.stringify(payload));location.href="/auth/steam?returnTo=%2Fmarketplace.html";return}if(!r.ok)throw Error(d.error||"Зар илгээхэд алдаа гарлаа");sessionStorage.removeItem(draftKey);$("status").textContent=d.message;$("listing-form").reset()}catch(err){$("status").textContent=err.message}finally{$("submit").disabled=false}
 };
+restoreDraft();
 load();
 </script></body></html>
