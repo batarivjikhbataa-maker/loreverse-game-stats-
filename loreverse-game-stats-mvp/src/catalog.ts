@@ -29,7 +29,7 @@ db.exec(`
     external_id TEXT NOT NULL,
     name TEXT NOT NULL,
     locale TEXT NOT NULL DEFAULT 'en_US',
-    version TEXT,
+    version TEXT NOT NULL DEFAULT '',
     description TEXT,
     image_url TEXT,
     attributes_json TEXT NOT NULL DEFAULT '{}',
