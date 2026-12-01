@@ -11,6 +11,7 @@ db.exec(`
   CREATE TABLE IF NOT EXISTS marketplace_listings (
     id TEXT PRIMARY KEY,
     seller_steam_id TEXT NOT NULL,
+    seller_id TEXT,
     game_id TEXT NOT NULL,
     title TEXT NOT NULL,
     description TEXT NOT NULL,
@@ -35,6 +36,7 @@ db.exec(`
     created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
   );
 `);
+try { db.exec("ALTER TABLE marketplace_listings ADD COLUMN seller_id TEXT"); } catch { /* already migrated */ }
 
 marketplaceRouter.get("/listings", (req, res) => {
   const game = typeof req.query.game === "string" && gameIds.has(req.query.game) ? req.query.game : null;
@@ -59,7 +61,7 @@ marketplaceRouter.get("/listings", (req, res) => {
   if (search) { where.push("(title LIKE ? OR description LIKE ?)"); params.push(`%${search}%`, `%${search}%`); }
   const total = (db.prepare(`SELECT COUNT(*) AS count FROM marketplace_listings WHERE ${where.join(" AND ")}`).get(...params) as {count:number}).count;
   const rows = db.prepare(`
-    SELECT id, seller_steam_id AS sellerSteamId, game_id AS gameId, title, description, price_mnt AS priceMnt,
+    SELECT id, COALESCE(seller_id, seller_steam_id) AS sellerId, game_id AS gameId, title, description, price_mnt AS priceMnt,
       account_level AS accountLevel, server_region AS serverRegion,
       images_json AS imagesJson, contact_url AS contactUrl,
       created_at AS createdAt
@@ -89,24 +91,24 @@ marketplaceRouter.post("/listings", (req, res) => {
   const id = randomUUID();
   db.prepare(`
     INSERT INTO marketplace_listings
-      (id,seller_steam_id,game_id,title,description,price_mnt,account_level,server_region,images_json,contact_url,status)
-    VALUES (?,?,?,?,?,?,?,?,?,?, 'pending')
-  `).run(id, req.session.steamId!, value.gameId, value.title, value.description, value.priceMnt,
+      (id,seller_steam_id,seller_id,game_id,title,description,price_mnt,account_level,server_region,images_json,contact_url,status)
+    VALUES (?,?,?,?,?,?,?,?,?,?,?, 'pending')
+  `).run(id, 'guest:' + req.session.marketplaceSellerId, req.session.marketplaceSellerId!, value.gameId, value.title, value.description, value.priceMnt,
     value.accountLevel, value.serverRegion, JSON.stringify(value.images), value.contactUrl || null);
   res.status(201).json({id, status:"pending", message:"Зар админы шалгалтад орлоо. Баталгаажсаны дараа нийтлэгдэнэ."});
 });
 
 marketplaceRouter.get("/mine", (req, res) => {
-  if (!req.session.steamId) return res.status(401).json({error:"Нэвтэрнэ үү"});
+  if (!req.session.marketplaceSellerId) return res.status(401).json({error:"Худалдагчийн session олдсонгүй"});
   const rows = db.prepare(`
     SELECT id,game_id AS gameId,title,price_mnt AS priceMnt,status,created_at AS createdAt
-    FROM marketplace_listings WHERE seller_steam_id=? ORDER BY created_at DESC LIMIT 100
-  `).all(req.session.steamId!);
+    FROM marketplace_listings WHERE seller_id=? ORDER BY created_at DESC LIMIT 100
+  `).all(req.session.marketplaceSellerId);
   res.json({listings:rows});
 });
 
 marketplaceRouter.delete("/listings/:id", (req, res) => {
-  const result = db.prepare("UPDATE marketplace_listings SET status='removed', updated_at=CURRENT_TIMESTAMP WHERE id=? AND seller_steam_id=? AND status IN ('pending','active')").run(req.params.id, req.session.steamId!);
+  const result = db.prepare("UPDATE marketplace_listings SET status='removed', updated_at=CURRENT_TIMESTAMP WHERE id=? AND seller_id=? AND status IN ('pending','active')").run(req.params.id, req.session.marketplaceSellerId!);
   if (!result.changes) return res.status(404).json({error:"Зар олдсонгүй эсвэл устгах боломжгүй"});
   res.status(204).end();
 });
