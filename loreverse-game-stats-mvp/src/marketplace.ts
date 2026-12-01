@@ -87,7 +87,7 @@ marketplaceRouter.post("/listings", (req, res) => {
   res.status(201).json({id, status:"pending", message:"Зар админы шалгалтад орлоо. Баталгаажсаны дараа нийтлэгдэнэ."});
 });
 
-marketplaceRouter.get("/mine", (req, res, next) => {\n  if (!req.session.steamId) return res.status(401).json({error:"Нэвтэрнэ үү"});
+marketplaceRouter.get("/mine", (req, res) => {\n  if (!req.session.steamId) return res.status(401).json({error:"Нэвтэрнэ үү"});
   const rows = db.prepare(`
     SELECT id,game_id AS gameId,title,price_mnt AS priceMnt,status,created_at AS createdAt
     FROM marketplace_listings WHERE seller_steam_id=? ORDER BY created_at DESC LIMIT 100
