@@ -69,7 +69,7 @@ app.get("/auth/steam", rateLimit(10, 15 * 60 * 1000), async (_req, res, next) =>
 });
 app.get("/auth/steam/return", rateLimit(30, 15 * 60 * 1000), async (req, res, next) => {
   try {
-    const steamId = await verifySteamAssertion(req.query as Record<string, unknown>);
+    const steamId = await verifySteamAssertion(req);
     req.session.regenerate(err => {
       if (err) return next(err);
       req.session.steamId = steamId;
