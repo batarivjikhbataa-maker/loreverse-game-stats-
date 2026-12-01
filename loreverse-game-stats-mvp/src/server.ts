@@ -7,6 +7,7 @@ import { fileURLToPath } from "node:url";
 import { z } from "zod";
 import { savePlayer, SQLiteSessionStore } from "./db.js";
 import { getSteamLoginUrl, steamGet, verifySteamAssertion } from "./steam.js";
+import aiRouter from "./ai.js";
 
 declare module "express-session" { interface SessionData { steamId?: string } }
 const app = express();
@@ -60,6 +61,8 @@ const ensureSameOrigin: express.RequestHandler = (req, res, next) => {
   }
   next();
 };
+app.use("/api/ai", requireAuth, ensureSameOrigin, aiRouter);
+
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 app.use(express.static(path.resolve(__dirname, "../public")));
 
