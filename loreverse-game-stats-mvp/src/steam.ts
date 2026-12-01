@@ -1,4 +1,6 @@
-import { RelyingParty } from "openid";
+import openid from "openid";
+
+const { RelyingParty } = openid;
 
 const baseUrl = process.env.BASE_URL || "http://localhost:3000";
 const relyingParty = new RelyingParty(
