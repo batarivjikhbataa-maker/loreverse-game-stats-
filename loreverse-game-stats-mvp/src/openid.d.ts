@@ -1,5 +1,5 @@
 declare module "openid" {
-  export class RelyingParty {
+  class RelyingParty {
     constructor(
       returnUrl: string,
       realm: string,
@@ -23,4 +23,7 @@ declare module "openid" {
       ) => void
     ): void;
   }
+
+  const openid: { RelyingParty: typeof RelyingParty };
+  export default openid;
 }
