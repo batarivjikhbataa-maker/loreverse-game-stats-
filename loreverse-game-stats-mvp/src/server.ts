@@ -75,16 +75,23 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 app.use(express.static(path.resolve(__dirname, "../public")));
 
 app.get("/api/health", (_req, res) => res.json({ ok: true, service: "LOREVERSE GAME STATS", steamConfigured: Boolean(process.env.STEAM_API_KEY), environment: production ? "production" : "development" }));
-app.get("/auth/steam", rateLimit(10, 15 * 60 * 1000), async (_req, res, next) => {
-  try { res.redirect(await getSteamLoginUrl()); } catch (e) { next(e); }
+const safeSteamReturnPath = (value: unknown): string =>
+  value === "/marketplace.html" ? "/marketplace.html" : "/";
+
+app.get("/auth/steam", rateLimit(10, 15 * 60 * 1000), async (req, res, next) => {
+  try {
+    const returnPath = safeSteamReturnPath(req.query.returnTo);
+    res.redirect(await getSteamLoginUrl(returnPath));
+  } catch (e) { next(e); }
 });
 app.get("/auth/steam/return", rateLimit(30, 15 * 60 * 1000), async (req, res, next) => {
   try {
-    const steamId = await verifySteamAssertion(req as unknown as Record<string, unknown>);
+    const returnPath = safeSteamReturnPath(req.query.returnTo);
+    const steamId = await verifySteamAssertion(req as unknown as Record<string, unknown>, returnPath);
     req.session.regenerate(err => {
       if (err) return next(err);
       req.session.steamId = steamId;
-      req.session.save(saveErr => saveErr ? next(saveErr) : res.redirect("/"));
+      req.session.save(saveErr => saveErr ? next(saveErr) : res.redirect(returnPath));
     });
   } catch (e) { next(e); }
 });
