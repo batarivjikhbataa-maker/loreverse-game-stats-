@@ -1,0 +1,30 @@
+name: Marketplace validation
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "loreverse-game-stats-mvp/**"
+      - ".github/workflows/marketplace-ci.yml"
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: loreverse-game-stats-mvp
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: loreverse-game-stats-mvp/package.json
+      - name: Install dependencies
+        run: npm install
+      - name: TypeScript check
+        run: npm run typecheck
+      - name: Production build
+        run: npm run build
+      - name: Tests
+        run: npm test
