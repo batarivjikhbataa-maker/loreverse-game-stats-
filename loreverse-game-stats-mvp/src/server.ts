@@ -5,12 +5,13 @@ import helmet from "helmet";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { z } from "zod";
+import { randomUUID } from "node:crypto";
 import { savePlayer, SQLiteSessionStore } from "./db.js";
 import { getSteamLoginUrl, steamGet, verifySteamAssertion } from "./steam.js";
 import aiRouter from "./ai.js";
 import { marketplaceRouter } from "./marketplace.js";
 
-declare module "express-session" { interface SessionData { steamId?: string } }
+declare module "express-session" { interface SessionData { steamId?: string; marketplaceSellerId?: string } }
 const app = express();
 const port = Number(process.env.PORT || 3000);
 const baseUrl = process.env.BASE_URL || `http://localhost:${port}`;
@@ -64,10 +65,10 @@ const ensureSameOrigin: express.RequestHandler = (req, res, next) => {
 };
 app.use("/api/ai", requireAuth, ensureSameOrigin, aiRouter);
 app.use("/api/marketplace", rateLimit(90, 60_000), (req, res, next) => {
-  if (req.method !== "GET") {
-    if (!req.session.steamId) return res.status(401).json({ error: "Зар оруулахын тулд Steam-ээр нэвтэрнэ үү" });
-    return ensureSameOrigin(req, res, next);
-  }
+  if (req.method !== "GET") return ensureSameOrigin(req, res, next);
+  next();
+}, (req, _res, next) => {
+  if (!req.session.marketplaceSellerId) req.session.marketplaceSellerId = randomUUID();
   next();
 }, marketplaceRouter);
 
