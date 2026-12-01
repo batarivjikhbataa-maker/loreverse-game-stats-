@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="mn">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>LOREVERSE GAME STATS</title>
+<style>
+:root{color-scheme:dark;--bg:#080b14;--panel:#121a2b;--line:#2b3854;--muted:#9ba8c5;--text:#f1f4ff;--accent:#8da4ff}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 80% 0%,#27345c66,transparent 35%),var(--bg);color:var(--text);font:15px/1.55 Inter,system-ui,sans-serif}
+main{max-width:1120px;margin:auto;padding:32px 18px}.hero,.card{background:linear-gradient(145deg,#172137,#101725);border:1px solid var(--line);border-radius:18px;padding:22px;margin-bottom:16px}
+h1{font-size:clamp(30px,5vw,52px);line-height:1.08;margin:8px 0 14px}.muted{color:var(--muted)}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:14px}
+.btn{display:inline-block;background:linear-gradient(120deg,#5879ef,#8964e8);color:white;padding:11px 16px;border-radius:10px;text-decoration:none;font-weight:700;border:0;cursor:pointer}
+.btn.secondary{background:#1a253d;border:1px solid #3b4b6d}.pill{color:#c6d3ff;background:#202e4b;padding:4px 9px;border-radius:99px;font-size:12px}
+#profile img{width:72px;height:72px;border-radius:14px}ul{padding-left:20px}li{margin:7px 0}.error{color:#ffb2b2}
+input{display:block;width:100%;margin-top:6px;padding:12px;border:1px solid var(--line);border-radius:9px;background:#0b1220;color:var(--text)}label{display:block;color:var(--muted)}
+</style>
+</head>
+<body><main>
+<section class="hero">
+<div class="pill">YOUR GAMING IDENTITY, IN ONE PLACE</div>
+<h1>Тоглоомын түүхээ<br>нэг дороос хар.</h1>
+<p class="muted">Steam профайл болон тоглоомын мэдээллээ нэг дороос харах LOREVERSE-ийн эхний хувилбар.</p>
+<a class="btn" href="/auth/steam">Steam-ээр нэвтрэх</a>
+<button class="btn secondary" id="logout" hidden>Гарах</button>
+</section>
+<div class="grid">
+<section class="card"><div class="muted">CONNECTED PLATFORM</div><h2 id="status">Холбогдоогүй</h2><p class="muted">Steam OpenID нэвтрэлт</p></section>
+<section class="card"><div class="muted">ТОГЛООМЫН ТОО</div><h2 id="count">—</h2><p class="muted">Steam API-аас татна</p></section>
+<section class="card"><div class="muted">ТОГЛОСОН ЦАГ</div><h2 id="hours">—</h2><p class="muted">Тоглоомын жагсаалтын нийлбэр</p></section>
+</div>
+<section class="card" id="profile"><h2>Тоглогчийн профайл</h2><p class="muted">Steam холбосны дараа профайл энд гарна.</p></section>
+<section class="card"><h2>Сүүлийн тоглоомууд</h2><ul id="games"><li class="muted">Нэвтэрсний дараа мэдээлэл гарна.</li></ul></section>
+<section class="card"><h2>Тоглогч харьцуулах</h2><p class="muted">Хоёр тоглогчийн Steam ID оруулна. Профайл болон Game details public байх шаардлагатай.</p><form id="compare-form"><div class="grid"><label>Эхний Steam ID<input id="compare-a" inputmode="numeric" pattern="[0-9]{17}" minlength="17" maxlength="17" required></label><label>Хоёр дахь Steam ID<input id="compare-b" inputmode="numeric" pattern="[0-9]{17}" minlength="17" maxlength="17" required></label></div><p><button class="btn" type="submit">Харьцуулах</button></p></form><div id="compare-result" aria-live="polite"></div></section>
+<section class="card"><h2>Монголын чансаа</h2><p class="muted">Баталгаажсан, нийтэд харуулахыг зөвшөөрсөн өгөгдөл хангалттай болоогүй тул одоогоор чансаа гаргахгүй.</p></section>
+<p class="muted">LOREVERSE GAME STATS · Таны Steam нууц үг болон Steam Guard кодыг энэ сайт хэзээ ч авахгүй.</p>
+<p id="error" class="error" role="alert"></p>
+</main>
+<script>
+async function load(){
+ const me=await fetch('/api/me');
+ if(!me.ok)return;
+ const {player}=await me.json();
+ document.getElementById('status').textContent='Steam холбогдсон';
+ document.getElementById('logout').hidden=false;
+ document.getElementById('profile').innerHTML=`<h2>${escapeHtml(player.personaname)}</h2><img src="${escapeAttr(player.avatarfull||'')}" alt="Steam avatar"><p><a class="btn secondary" href="${escapeAttr(player.profileurl||'#')}" target="_blank" rel="noopener">Steam профайл</a></p><p class="muted">Steam ID: ${escapeHtml(player.steamid)}</p>`;
+ const r=await fetch('/api/me/games'); if(!r.ok)throw new Error('Steam тоглоомын мэдээлэл авах боломжгүй. Профайлын privacy тохиргоог шалгана уу.');
+ const data=await r.json(), games=data.games||[];
+ document.getElementById('count').textContent=data.game_count??games.length;
+ const minutes=games.reduce((s,g)=>s+(g.playtime_forever||0),0);
+ document.getElementById('hours').textContent=(minutes/60).toFixed(1)+' цаг';
+ document.getElementById('games').innerHTML=games.sort((a,b)=>(b.playtime_forever||0)-(a.playtime_forever||0)).slice(0,12).map(g=>`<li>${escapeHtml(g.name)} — ${((g.playtime_forever||0)/60).toFixed(1)} цаг</li>`).join('')||'<li>Тоглоомын жагсаалт хоосон эсвэл private байна.</li>';
+}
+function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function escapeAttr(s){return escapeHtml(s);}
+document.getElementById('logout').onclick=async()=>{const r=await fetch('/auth/logout',{method:'POST'});if(r.ok)location.reload()};
+document.getElementById('compare-form').addEventListener('submit',async e=>{e.preventDefault();const a=document.getElementById('compare-a').value.trim(),b=document.getElementById('compare-b').value.trim(),out=document.getElementById('compare-result');out.textContent='Харьцуулж байна…';try{const r=await fetch(`/api/compare?a=${encodeURIComponent(a)}&b=${encodeURIComponent(b)}`),d=await r.json();if(!r.ok)throw new Error(d.error||'Харьцуулах боломжгүй');const rows=d.common_games.slice(0,20).map(g=>`<li>${escapeHtml(g.name)} — ${ (g.playerA_playtime_forever/60).toFixed(1)} цаг / ${(g.playerB_playtime_forever/60).toFixed(1)} цаг</li>`).join('');out.innerHTML=`<p>Хамтын тоглоом: ${d.totals.common_games}</p><p>Нийт тоглосон цаг: ${(d.totals.playerA_minutes/60).toFixed(1)} / ${(d.totals.playerB_minutes/60).toFixed(1)}</p><ul>${rows||'<li>Нийтлэг тоглоом олдсонгүй.</li>'}</ul>`;}catch(err){out.textContent=err.message;}});
+load().catch(e=>document.getElementById('error').textContent=e.message);
+</script>
+</body></html>
