@@ -79,9 +79,9 @@ marketplaceRouter.get("/admin/listings", (req, res) => {
   }
   const rows = db.prepare(`SELECT l.id,l.seller_steam_id AS sellerSteamId,l.game_id AS gameId,l.title,l.description,
     l.price_mnt AS priceMnt,l.account_level AS accountLevel,l.server_region AS serverRegion,l.images_json AS imagesJson,
-    l.created_at AS createdAt,COUNT(r.id) AS reportCount,GROUP_CONCAT(r.reason, ' | ') AS reportReasons
+    l.created_at AS createdAt,l.status AS status,COUNT(r.id) AS reportCount,GROUP_CONCAT(r.reason, ' | ') AS reportReasons
     FROM marketplace_listings l LEFT JOIN marketplace_reports r ON r.listing_id=l.id
-    WHERE l.status='pending' GROUP BY l.id ORDER BY l.created_at ASC LIMIT 100`).all() as any[];
+    WHERE l.status IN ('pending','active') GROUP BY l.id ORDER BY CASE l.status WHEN 'pending' THEN 0 ELSE 1 END,l.created_at ASC LIMIT 100`).all() as any[];
   res.json({listings:rows.map(r=>({...r,images:JSON.parse(r.imagesJson),reportReasons:r.reportReasons ?? "",imagesJson:undefined}))});
 });
 marketplaceRouter.post("/listings", (req, res) => {
@@ -113,6 +113,19 @@ marketplaceRouter.delete("/listings/:id", (req, res) => {
   res.status(204).end();
 });
 
+
+marketplaceRouter.delete("/admin/listings/:id", (req, res) => {
+  const configured = process.env.MARKETPLACE_ADMIN_TOKEN || "";
+  const supplied = req.get("x-marketplace-admin-token") || "";
+  if (configured.length < 32 || supplied.length !== configured.length ||
+      !timingSafeEqual(Buffer.from(supplied), Buffer.from(configured))) {
+    return res.status(403).json({error:"Админы эрх шаардлагатай"});
+  }
+  const result = db.prepare("UPDATE marketplace_listings SET status='removed', updated_at=CURRENT_TIMESTAMP WHERE id=? AND status IN ('pending','active')")
+    .run(req.params.id);
+  if (!result.changes) return res.status(404).json({error:"Зар олдсонгүй эсвэл аль хэдийн устгагдсан"});
+  res.status(204).end();
+});
 
 marketplaceRouter.patch("/admin/listings/:id", (req, res) => {
   const configured = process.env.MARKETPLACE_ADMIN_TOKEN;
