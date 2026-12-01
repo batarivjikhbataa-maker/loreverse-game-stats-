@@ -35,7 +35,8 @@ export function verifySteamAssertion(query: Record<string, unknown>): Promise<st
 export async function steamGet<T>(method: string, params: Record<string, string> = {}): Promise<T> {
   const key = process.env.STEAM_API_KEY;
   if (!key) throw new Error("STEAM_API_KEY is not configured");
-  const url = new URL(`https://api.steampowered.com/${method}/v1/`);
+  const version = method === "ISteamUser/GetPlayerSummaries" ? "v2" : "v1";
+  const url = new URL(`https://api.steampowered.com/${method}/${version}/`);
   url.searchParams.set("key", key);
   for (const [k, v] of Object.entries(params)) url.searchParams.set(k, v);
   const response = await fetch(url, { signal: AbortSignal.timeout(12000) });
