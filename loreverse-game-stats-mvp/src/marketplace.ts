@@ -53,12 +53,22 @@ const reportInput = z.object({ reason: z.string().trim().min(5).max(500) });
 marketplaceRouter.get("/listings", (req, res) => {
   const game = typeof req.query.game === "string" && gameIds.has(req.query.game) ? req.query.game : null;
   const search = typeof req.query.q === "string" ? req.query.q.trim().slice(0, 80) : "";
-  const min = Number(req.query.minPrice) || 0;
-  const max = Number(req.query.maxPrice) || 500000000;
-  const page = Math.max(1, Math.min(10000, Number(req.query.page) || 1));
+  const rawMin = req.query.minPrice;
+  const rawMax = req.query.maxPrice;
+  const min = typeof rawMin === "string" && rawMin.trim() !== "" ? Number(rawMin) : 0;
+  const max = typeof rawMax === "string" && rawMax.trim() !== "" ? Number(rawMax) : 500000000;
+  if (!Number.isFinite(min) || !Number.isFinite(max) || min < 0 || max < 0 ||
+      min > 500000000 || max > 500000000 || min > max) {
+    return res.status(400).json({error:"Үнийн хүрээ буруу байна"});
+  }
+  const rawPage = typeof req.query.page === "string" ? Number(req.query.page) : 1;
+  if (!Number.isInteger(rawPage) || rawPage < 1 || rawPage > 10000) {
+    return res.status(400).json({error:"Хуудасны дугаар буруу байна"});
+  }
+  const page = rawPage;
   const limit = 24;
   const where = ["status='active'", "price_mnt BETWEEN ? AND ?"];
-  const params: unknown[] = [Math.max(0,min), Math.min(500000000,max)];
+  const params: unknown[] = [min, max];
   if (game) { where.push("game_id=?"); params.push(game); }
   if (search) { where.push("(title LIKE ? OR description LIKE ?)"); params.push(`%${search}%`, `%${search}%`); }
   const total = (db.prepare(`SELECT COUNT(*) AS count FROM marketplace_listings WHERE ${where.join(" AND ")}`).get(...params) as {count:number}).count;
