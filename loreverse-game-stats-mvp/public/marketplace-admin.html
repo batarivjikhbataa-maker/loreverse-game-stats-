@@ -11,7 +11,30 @@
 const $=id=>document.getElementById(id);
 async function api(url,options={}){const headers={"x-marketplace-admin-token":$("token").value.trim(),...(options.headers||{})};if(options.body)headers["Content-Type"]="application/json";const r=await fetch(url,{...options,headers,cache:"no-store"});const d=r.status===204?{}:await r.json();if(!r.ok)throw Error(d.error||"Хүсэлт амжилтгүй");return d}
 const esc=v=>String(v??"").replace(/[&<>"\x27]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","\x27":"&#39;"}[c]));
-async function load(){if(!$("token").value.trim()){$("status").textContent="Админ токеноо оруулна уу.";return}$("status").textContent="Ачаалж байна…";$("items").textContent="";try{const d=await api("/api/marketplace/admin/listings");$("status").textContent=d.listings.length+" хүлээгдэж буй зар";if(!d.listings.length){$("items").innerHTML='<div class="panel">Одоогоор шалгах зар алга.</div>';return}$("items").innerHTML=d.listings.map(x=>'<article class="item"><small class="muted">'+esc(x.gameId)+' · '+esc(x.createdAt)+'</small><h3>'+esc(x.title)+'</h3><strong>'+new Intl.NumberFormat("mn-MN").format(x.priceMnt)+' ₮</strong><p>'+esc(x.description)+'</p><p>Steam ID: '+esc(x.sellerSteamId)+' · Мэдээлэл: '+esc(x.reportCount)+'</p>'+(x.reportReasons?'<p class="danger">Гомдол: '+esc(x.reportReasons)+'</p>':"")+(x.images||[]).map(u=>'<p><a href="'+esc(u)+'" target="_blank" rel="noopener noreferrer">Зураг харах</a></p>').join("")+'<div class="row"><button class="btn" data-id="'+esc(x.id)+'" data-status="active">Зөвшөөрөх</button><button class="btn secondary" data-id="'+esc(x.id)+'" data-status="rejected">Татгалзах</button></div></article>').join("");document.querySelectorAll("button[data-status]").forEach(b=>b.onclick=()=>moderate(b.dataset.id,b.dataset.status))}catch(e){$("status").textContent=e.message;$("items").innerHTML=""}}
+async function load(){
+ if(!$("token").value.trim()){$("status").textContent="Админ токеноо оруулна уу.";return}
+ $("status").textContent="Ачаалж байна…";$("items").textContent="";
+ try{
+  const d=await api("/api/marketplace/admin/listings");
+  $("status").textContent=d.listings.length+" зар (хүлээгдэж буй болон нийтэлсэн)";
+  if(!d.listings.length){$("items").innerHTML='<div class="panel">Одоогоор удирдах зар алга.</div>';return}
+  $("items").innerHTML=d.listings.map(x=>
+   '<article class="item"><small class="muted">'+esc(x.gameId)+' · '+esc(x.createdAt)+' · <strong>'+(x.status==="active"?"Нийтэлсэн":"Шалгаж байна")+'</strong></small>'+
+   '<h3>'+esc(x.title)+'</h3><strong>'+new Intl.NumberFormat("mn-MN").format(x.priceMnt)+' ₮</strong><p>'+esc(x.description)+'</p>'+
+   '<p>Steam ID: '+esc(x.sellerSteamId)+' · Мэдээлэл: '+esc(x.reportCount)+'</p>'+
+   (x.reportReasons?'<p class="danger">Гомдол: '+esc(x.reportReasons)+'</p>':"")+
+   (x.images||[]).map(u=>'<p><a href="'+esc(u)+'" target="_blank" rel="noopener noreferrer">Зураг харах</a></p>').join("")+
+   '<div class="row">'+(x.status==="pending"?'<button class="btn" data-id="'+esc(x.id)+'" data-status="active">Зөвшөөрөх</button><button class="btn secondary" data-id="'+esc(x.id)+'" data-status="rejected">Татгалзах</button>':"")+
+   '<button class="btn secondary" data-delete-id="'+esc(x.id)+'">Зарыг устгах</button></div></article>'
+  ).join("");
+  document.querySelectorAll("button[data-status]").forEach(b=>b.onclick=()=>moderate(b.dataset.id,b.dataset.status));
+  document.querySelectorAll("button[data-delete-id]").forEach(b=>b.onclick=()=>removeListing(b.dataset.deleteId));
+ }catch(e){$("status").textContent=e.message;$("items").innerHTML=""}
+}
+async function removeListing(id){
+ if(!confirm("Энэ зарыг Marketplace-ээс устгах уу? Нийтэд харагдахаа болино."))return;
+ try{await api("/api/marketplace/admin/listings/"+encodeURIComponent(id),{method:"DELETE"});$("status").textContent="Зар Marketplace-ээс устгагдлаа.";await load()}catch(e){$("status").textContent=e.message}
+}
 async function moderate(id,status){if(!confirm(status==="active"?"Энэ зарыг нийтлэх үү?":"Энэ зараас татгалзах уу?"))return;try{await api("/api/marketplace/admin/listings/"+encodeURIComponent(id),{method:"PATCH",body:JSON.stringify({status})});await load()}catch(e){$("status").textContent=e.message}}
 $("load").onclick=load;$("clear").onclick=()=>{$("token").value="";$("items").textContent="Токен арилгалаа.";$("status").textContent=""};
 </script></body></html>
