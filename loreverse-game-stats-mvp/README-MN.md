@@ -44,3 +44,13 @@ Node.js + TypeScript + Express + SQLite дээр суурилсан Steam про
 
 ## GitHub
 Засварласан хувилбарыг эхлээд тусдаа `development` branch дээр байрлуулах нь зөв. Одоогийн GitHub integration нь branch үүсгэх/код бичих хүсэлтэд 403 буцаасан тул энэ архивыг репозитор руу автоматаар push хийгээгүй.
+## LOREVERSE AI — эхний хувилбар
+
+- Нүүр хуудасны баруун доод буланд Монгол хэлтэй AI чат байрлана.
+- `POST /api/ai/chat` нь зөвхөн Steam-ээр нэвтэрсэн хэрэглэгчид нээлттэй.
+- Хүсэлтийн хэмжээ 2,000 тэмдэгт; нэг хэрэглэгчид минутанд 10 хүсэлт.
+- OpenAI API key зөвхөн Render-ийн серверийн environment variable-д хадгалагдана.
+- Шаардлагатай тохиргоо: `OPENAI_API_KEY`; сонголтоор `OPENAI_MODEL` (default: `gpt-4.1-mini`).
+- API key тохируулаагүй үед endpoint 503 буцаана.
+- Эхний хувилбар нь ерөнхий тоглоомын туслах; item/market/Steam статистикийн тусгай AI tool-ууд хараахан холбогдоогүй.
+- Production deploy хийхийн өмнө build, API, browser integration test хийх шаардлагатай.
