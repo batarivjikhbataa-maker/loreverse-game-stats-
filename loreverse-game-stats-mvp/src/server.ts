@@ -77,17 +77,38 @@ app.use(express.static(path.resolve(__dirname, "../public")));
 app.get("/api/health", (_req, res) => res.json({ ok: true, service: "LOREVERSE GAME STATS", steamConfigured: Boolean(process.env.STEAM_API_KEY), environment: production ? "production" : "development" }));
 const safeSteamReturnPath = (value: unknown): string =>
   value === "/marketplace.html" ? "/marketplace.html" : "/";
+const steamReturnCookie = "loreverse.steam.return";
+const steamReturnCookieOptions = {
+  httpOnly: true,
+  sameSite: "lax" as const,
+  secure: production,
+  path: "/auth/steam/return"
+};
+const readCookie = (header: string | undefined, name: string): string | undefined => {
+  if (!header) return undefined;
+  const prefix = name + "=";
+  const item = header.split(";").map(part => part.trim()).find(part => part.startsWith(prefix));
+  if (!item) return undefined;
+  try { return decodeURIComponent(item.slice(prefix.length)); } catch { return undefined; }
+};
 
 app.get("/auth/steam", rateLimit(10, 15 * 60 * 1000), async (req, res, next) => {
   try {
     const returnPath = safeSteamReturnPath(req.query.returnTo);
-    res.redirect(await getSteamLoginUrl(returnPath));
+    res.cookie(steamReturnCookie, returnPath, {
+      ...steamReturnCookieOptions,
+      maxAge: 10 * 60 * 1000
+    });
+    // Keep the OpenID callback URL stable. The destination is stored in a short-lived,
+    // HttpOnly same-site cookie so Steam/OpenID query handling cannot drop returnTo.
+    res.redirect(await getSteamLoginUrl("/"));
   } catch (e) { next(e); }
 });
 app.get("/auth/steam/return", rateLimit(30, 15 * 60 * 1000), async (req, res, next) => {
   try {
-    const returnPath = safeSteamReturnPath(req.query.returnTo);
-    const steamId = await verifySteamAssertion(req as unknown as Record<string, unknown>, returnPath);
+    const returnPath = safeSteamReturnPath(readCookie(req.headers.cookie, steamReturnCookie));
+    const steamId = await verifySteamAssertion(req as unknown as Record<string, unknown>, "/");
+    res.clearCookie(steamReturnCookie, steamReturnCookieOptions);
     req.session.regenerate(err => {
       if (err) return next(err);
       req.session.steamId = steamId;
