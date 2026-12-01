@@ -1,6 +1,6 @@
 import express from "express";
 import { z } from "zod";
-import { randomUUID } from "node:crypto";
+import { randomUUID, timingSafeEqual } from "node:crypto";
 import { db } from "./db.js";
 
 export const marketplaceRouter = express.Router();
@@ -99,6 +99,22 @@ marketplaceRouter.delete("/listings/:id", (req, res) => {
   const result = db.prepare("UPDATE marketplace_listings SET status='removed', updated_at=CURRENT_TIMESTAMP WHERE id=? AND seller_steam_id=? AND status IN ('pending','active')").run(req.params.id, req.session.steamId!);
   if (!result.changes) return res.status(404).json({error:"Зар олдсонгүй эсвэл устгах боломжгүй"});
   res.status(204).end();
+});
+
+
+marketplaceRouter.patch("/admin/listings/:id", (req, res) => {
+  const configured = process.env.MARKETPLACE_ADMIN_TOKEN;
+  const supplied = req.get("x-marketplace-admin-token") || "";
+  if (!configured || configured.length < 32 || supplied.length !== configured.length ||
+      !timingSafeEqual(Buffer.from(supplied), Buffer.from(configured))) {
+    return res.status(403).json({error:"Админы эрх шаардлагатай"});
+  }
+  const parsed = z.object({status:z.enum(["active","rejected"])}).safeParse(req.body);
+  if (!parsed.success) return res.status(400).json({error:"Төлөв буруу байна"});
+  const result = db.prepare("UPDATE marketplace_listings SET status=?, updated_at=CURRENT_TIMESTAMP WHERE id=? AND status='pending'")
+    .run(parsed.data.status, req.params.id);
+  if (!result.changes) return res.status(404).json({error:"Хүлээгдэж буй зар олдсонгүй"});
+  res.json({id:req.params.id,status:parsed.data.status});
 });
 
 marketplaceRouter.post("/listings/:id/report", (req, res) => {
