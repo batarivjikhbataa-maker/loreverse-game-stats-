@@ -45,7 +45,7 @@ const listingInput = z.object({
   priceMnt: z.number().int().min(1000).max(500000000),
   accountLevel: z.string().trim().max(50).optional().default(""),
   serverRegion: z.string().trim().max(80).optional().default(""),
-  images: z.array(z.string().url().max(1000)).max(5).optional().default([]),
+  images: z.array(z.string().url().max(1000).refine(v => new URL(v).protocol === "https:", "Зураг HTTPS холбоостой байх ёстой")).max(5).optional().default([]),
   contactUrl: z.string().url().max(500).refine(v => new URL(v).hostname === "steamcommunity.com", "Зөвхөн Steam профайлын холбоос зөвшөөрнө").optional().or(z.literal(""))
 });
 const reportInput = z.object({ reason: z.string().trim().min(5).max(500) });
@@ -87,7 +87,7 @@ marketplaceRouter.post("/listings", (req, res) => {
   res.status(201).json({id, status:"pending", message:"Зар админы шалгалтад орлоо. Баталгаажсаны дараа нийтлэгдэнэ."});
 });
 
-marketplaceRouter.get("/mine", (req, res) => {
+marketplaceRouter.get("/mine", (req, res, next) => {\n  if (!req.session.steamId) return res.status(401).json({error:"Нэвтэрнэ үү"});
   const rows = db.prepare(`
     SELECT id,game_id AS gameId,title,price_mnt AS priceMnt,status,created_at AS createdAt
     FROM marketplace_listings WHERE seller_steam_id=? ORDER BY created_at DESC LIMIT 100
