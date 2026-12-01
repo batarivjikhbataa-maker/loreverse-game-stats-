@@ -17,6 +17,9 @@ services:
       - key: SESSION_SECRET
         generateValue: true
       - key: BASE_URL
-        sync: false
+        fromService:
+          name: loreverse-game-stats-api
+          type: web
+          envVarKey: RENDER_EXTERNAL_URL
       - key: STEAM_API_KEY
         sync: false
