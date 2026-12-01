@@ -1,0 +1,22 @@
+services:
+  - type: web
+    name: loreverse-game-stats-api
+    runtime: node
+    plan: free
+    region: singapore
+    rootDir: loreverse-game-stats-mvp
+    buildCommand: npm install && npm run build
+    startCommand: npm start
+    healthCheckPath: /api/health
+    autoDeploy: false
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: DATABASE_PATH
+        value: /tmp/loreverse.sqlite
+      - key: SESSION_SECRET
+        generateValue: true
+      - key: BASE_URL
+        sync: false
+      - key: STEAM_API_KEY
+        sync: false
