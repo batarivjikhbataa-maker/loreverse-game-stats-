@@ -34,23 +34,72 @@ input:focus{border-color:#8c7aff;box-shadow:0 0 0 3px #8067f533}label{display:bl
 #profile{grid-template-columns:64px minmax(0,1fr);column-gap:13px}#profile img{width:64px;height:64px;border-radius:14px}#profile h2{font-size:20px;overflow-wrap:anywhere}#profile .btn{font-size:12px;padding:9px 12px;min-height:40px}
 #games{grid-template-columns:1fr;gap:0}#games li{font-size:14px;margin:7px 0}#compare-form .grid{grid-template-columns:1fr;gap:12px}.btn{min-height:43px}}
 @media(max-width:370px){main{padding-inline:10px}.grid .card{padding:13px 11px}.grid .card h2{font-size:22px}}
+
+/* Login landing refresh */
+body{background:radial-gradient(ellipse at 78% 4%,#7258ff25,transparent 34%),radial-gradient(ellipse at 8% 42%,#28c9d51a,transparent 30%),#070a12}
+main{padding-top:30px}
+.hero{min-height:350px;padding:clamp(28px,6vw,64px);display:flex;flex-direction:column;justify-content:center;background:linear-gradient(115deg,#172943 0%,#171b38 55%,#30235b 100%);border-color:#49558a;box-shadow:0 24px 70px #0007}
+.hero:before{content:"";position:absolute;width:360px;height:360px;right:-80px;bottom:-210px;border:1px solid #a69aff33;border-radius:50%;box-shadow:0 0 0 32px #a69aff0a,0 0 0 66px #a69aff08}
+.hero:after{width:250px;height:250px;right:8%;top:8%;background:radial-gradient(circle,#a78bfa28,transparent 68%);filter:blur(12px)}
+.hero .brandline{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:30px}
+.brandmark{display:flex;align-items:center;gap:10px;font-size:13px;font-weight:900;letter-spacing:.14em;color:#f1f3ff}
+.brandicon{display:grid;place-items:center;width:34px;height:34px;border-radius:11px;background:linear-gradient(135deg,#6d82ff,#a16bfa);box-shadow:0 8px 24px #8067f555}
+.hero .pill{background:#a7a4ff18;border-color:#a7a4ff3a;color:#dcd8ff}
+.hero h1{font-size:clamp(36px,6vw,62px);max-width:700px;margin:20px 0 14px}
+.hero .lead{max-width:610px;font-size:clamp(14px,1.7vw,17px);line-height:1.7;color:#bac6df;margin:0 0 24px}
+.hero .actions{display:flex;align-items:center;flex-wrap:wrap;gap:12px}
+.hero .btn{padding:13px 21px;min-height:48px;border-radius:13px}
+.hero .btn.primary{box-shadow:0 10px 28px #7565ff45}
+.hero .secure-note{font-size:12px;color:#aab7d2;margin-top:15px}
+.features{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin:16px 0 24px}
+.feature{padding:19px 20px;border-radius:17px;background:linear-gradient(145deg,#141e32,#101827);border:1px solid #293956}
+.feature .feature-icon{width:34px;height:34px;display:grid;place-items:center;border-radius:10px;background:#8067f526;color:#b8a9ff;font-size:17px;margin-bottom:12px}
+.feature strong{display:block;font-size:15px;margin-bottom:5px}
+.feature p{font-size:12px;line-height:1.55;color:#9eacc6;margin:0}
+.auth-only[hidden]{display:none!important}
+#compare-form .grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+#compare-result:empty{display:none}
+footer,.site-foot{font-size:11px;color:#8290ac;text-align:center;margin-top:24px}
+@media(max-width:700px){
+ main{padding:12px 12px 30px}
+ .hero{min-height:0;padding:23px 19px 25px;border-radius:20px}
+ .hero .brandline{margin-bottom:24px}
+ .brandmark{font-size:11px;letter-spacing:.1em}
+ .hero h1{font-size:clamp(34px,9vw,43px);margin:17px 0 12px}
+ .hero .lead{font-size:13px;line-height:1.65;margin-bottom:19px}
+ .hero .actions{display:grid;grid-template-columns:1fr;gap:9px}
+ .hero .actions .btn{width:100%}
+ .hero .secure-note{font-size:11px;line-height:1.5}
+ .features{grid-template-columns:1fr;gap:9px;margin:12px 0 17px}
+ .feature{display:grid;grid-template-columns:38px 1fr;column-gap:11px;padding:13px 14px;border-radius:14px}
+ .feature .feature-icon{grid-row:span 2;margin:0}
+ .feature strong{font-size:13px;margin:0 0 2px}
+ .feature p{font-size:11px}
+ #compare-form .grid{grid-template-columns:1fr}
+}
 </style>
 </head>
 <body><main>
 <section class="hero">
+<div class="brandline"><div class="brandmark"><span class="brandicon">L</span> LOREVERSE <span style="color:#9b8cff">GAMING</span></div><span class="pill">STEAM CONNECT</span></div>
 <div class="pill">YOUR GAMING IDENTITY, IN ONE PLACE</div>
-<h1>Тоглоомын түүхээ<br>нэг дороос хар.</h1>
-<p class="muted">Steam профайл болон тоглоомын мэдээллээ нэг дороос харах LOREVERSE-ийн эхний хувилбар.</p>
-<a class="btn" href="/auth/steam">Steam-ээр нэвтрэх</a>
-<button class="btn secondary" id="logout" hidden>Гарах</button>
+<h1>Тоглоомын ертөнцөө<br>нэг дороос.</h1>
+<p class="lead">Steam профайл, тоглосон цаг, тоглоомын түүхээ нэг цэгээс хяна. Өөрийн gaming identity-г LOREVERSE дээр нээ.</p>
+<div class="actions"><a class="btn primary" href="/auth/steam">Steam-ээр нэвтрэх <span aria-hidden="true">→</span></a><a class="btn secondary" href="#features">Боломжуудыг харах</a><button class="btn secondary" id="logout" hidden>Гарах</button></div>
+<p class="secure-note">Steam-ийн нууц үг болон Steam Guard кодыг LOREVERSE хэзээ ч хадгалахгүй.</p>
 </section>
-<div class="grid">
+<section class="features" id="features" aria-label="Үндсэн боломжууд">
+<article class="feature"><span class="feature-icon">◈</span><strong>Steam профайл</strong><p>Avatar, тоглогчийн нэр болон профайлын мэдээллээ нэг дороос.</p></article>
+<article class="feature"><span class="feature-icon">◷</span><strong>Тоглоомын статистик</strong><p>Тоглосон цаг болон сүүлийн тоглоомуудаа хяна.</p></article>
+<article class="feature"><span class="feature-icon">⇄</span><strong>Тоглогч харьцуулах</strong><p>Хоёр Steam хэрэглэгчийн тоглоомын үзүүлэлтийг харьцуул.</p></article>
+</section>
+<div class="grid auth-only" hidden>
 <section class="card"><div class="muted">CONNECTED PLATFORM</div><h2 id="status">Холбогдоогүй</h2><p class="muted">Steam OpenID нэвтрэлт</p></section>
 <section class="card"><div class="muted">ТОГЛООМЫН ТОО</div><h2 id="count">—</h2><p class="muted">Steam API-аас татна</p></section>
 <section class="card"><div class="muted">ТОГЛОСОН ЦАГ</div><h2 id="hours">—</h2><p class="muted">Тоглоомын жагсаалтын нийлбэр</p></section>
 </div>
-<section class="card" id="profile"><h2>Тоглогчийн профайл</h2><p class="muted">Steam холбосны дараа профайл энд гарна.</p></section>
-<section class="card"><h2>Сүүлийн тоглоомууд</h2><ul id="games"><li class="muted">Нэвтэрсний дараа мэдээлэл гарна.</li></ul></section>
+<section class="card auth-only" id="profile" hidden><h2>Тоглогчийн профайл</h2><p class="muted">Steam холбосны дараа профайл энд гарна.</p></section>
+<section class="card auth-only" id="recent-games" hidden><h2>Сүүлийн тоглоомууд</h2><ul id="games"><li class="muted">Нэвтэрсний дараа мэдээлэл гарна.</li></ul></section>
 <section class="card"><h2>Тоглогч харьцуулах</h2><p class="muted">Хоёр тоглогчийн Steam ID оруулна. Профайл болон Game details public байх шаардлагатай.</p><form id="compare-form"><div class="grid"><label>Эхний Steam ID<input id="compare-a" inputmode="numeric" pattern="[0-9]{17}" minlength="17" maxlength="17" required></label><label>Хоёр дахь Steam ID<input id="compare-b" inputmode="numeric" pattern="[0-9]{17}" minlength="17" maxlength="17" required></label></div><p><button class="btn" type="submit">Харьцуулах</button></p></form><div id="compare-result" aria-live="polite"></div></section>
 <section class="card"><h2>Монголын чансаа</h2><p class="muted">Баталгаажсан, нийтэд харуулахыг зөвшөөрсөн өгөгдөл хангалттай болоогүй тул одоогоор чансаа гаргахгүй.</p></section>
 <p class="muted">LOREVERSE GAME STATS · Таны Steam нууц үг болон Steam Guard кодыг энэ сайт хэзээ ч авахгүй.</p>
@@ -61,6 +110,7 @@ async function load(){
  const me=await fetch('/api/me');
  if(!me.ok)return;
  const {player}=await me.json();
+ document.querySelectorAll('.auth-only').forEach(el=>el.hidden=false);
  document.getElementById('status').textContent='Steam холбогдсон';
  document.getElementById('logout').hidden=false;
  document.getElementById('profile').innerHTML=`<h2>${escapeHtml(player.personaname)}</h2><img src="${escapeAttr(player.avatarfull||'')}" alt="Steam avatar"><p><a class="btn secondary" href="${escapeAttr(player.profileurl||'#')}" target="_blank" rel="noopener">Steam профайл</a></p><p class="muted">Steam ID: ${escapeHtml(player.steamid)}</p>`;
