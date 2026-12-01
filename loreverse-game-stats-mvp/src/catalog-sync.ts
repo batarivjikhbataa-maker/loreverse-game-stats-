@@ -40,10 +40,10 @@ async function persist(gameId: string, sourceKey: string, rows: CatalogRow[]) {
         const hash = createHash("sha256").update(JSON.stringify(row)).digest("hex");
         const before = db.prepare(`
           SELECT content_hash FROM game_catalog_entities
-          WHERE game_id=? AND entity_type=? AND external_id=? AND locale=? AND version IS ?
+          WHERE game_id=? AND entity_type=? AND external_id=? AND locale=? AND version = ?
         `).get(row.gameId, row.type, row.externalId, row.locale ?? "en_US", row.version ?? null) as {content_hash:string} | undefined;
         const result = upsert.run({
-          ...row, locale: row.locale ?? "en_US", version: row.version ?? null,
+          ...row, locale: row.locale ?? "en_US", version: row.version ?? "",
           description: row.description ?? null, imageUrl: row.imageUrl ?? null,
           attributes: JSON.stringify(row.attributes ?? {}), hash
         });
