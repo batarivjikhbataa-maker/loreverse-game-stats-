@@ -8,6 +8,7 @@ import { z } from "zod";
 import { savePlayer, SQLiteSessionStore } from "./db.js";
 import { getSteamLoginUrl, steamGet, verifySteamAssertion } from "./steam.js";
 import aiRouter from "./ai.js";
+import { marketplaceRouter } from "./marketplace.js";
 
 declare module "express-session" { interface SessionData { steamId?: string } }
 const app = express();
@@ -62,6 +63,13 @@ const ensureSameOrigin: express.RequestHandler = (req, res, next) => {
   next();
 };
 app.use("/api/ai", requireAuth, ensureSameOrigin, aiRouter);
+app.use("/api/marketplace", rateLimit(90, 60_000), (req, res, next) => {
+  if (req.method !== "GET") {
+    if (!req.session.steamId) return res.status(401).json({ error: "Зар оруулахын тулд Steam-ээр нэвтэрнэ үү" });
+    return ensureSameOrigin(req, res, next);
+  }
+  next();
+}, marketplaceRouter);
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 app.use(express.static(path.resolve(__dirname, "../public")));
