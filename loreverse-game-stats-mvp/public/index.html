@@ -77,6 +77,24 @@ footer,.site-foot{font-size:11px;color:#8290ac;text-align:center;margin-top:24px
  .feature p{font-size:11px}
  #compare-form .grid{grid-template-columns:1fr}
 }
+
+/* LOREVERSE AI floating assistant */
+#loreverse-ai-launcher{position:fixed;right:22px;bottom:22px;z-index:1000;border:1px solid #d4af37;background:linear-gradient(135deg,#d4af37,#f5d782);color:#111;padding:13px 18px;border-radius:999px;font-weight:850;box-shadow:0 12px 35px #0008;cursor:pointer}
+#loreverse-ai-panel{position:fixed;right:22px;bottom:82px;z-index:1001;width:min(390px,calc(100vw - 28px));height:min(560px,calc(100dvh - 115px));background:#0d111b;border:1px solid #8b7436;border-radius:19px;box-shadow:0 22px 70px #000b;display:flex;flex-direction:column;overflow:hidden}
+#loreverse-ai-panel[hidden]{display:none}
+.loreverse-ai-head{display:flex;align-items:center;justify-content:space-between;padding:15px 17px;background:linear-gradient(120deg,#171b26,#292313);border-bottom:1px solid #554722}
+.loreverse-ai-head strong{color:#f5d782;letter-spacing:.04em}
+#loreverse-ai-close{border:0;background:transparent;color:#e9e2cf;font-size:24px;cursor:pointer}
+#loreverse-ai-status{padding:8px 15px;color:#c5b98f;font-size:12px;border-bottom:1px solid #262a34}
+#loreverse-ai-messages{flex:1;overflow:auto;padding:13px;display:flex;flex-direction:column;gap:10px}
+.loreverse-ai-message{max-width:90%;white-space:pre-wrap;overflow-wrap:anywhere;padding:11px 13px;border-radius:13px;font-size:13px;line-height:1.55}
+.loreverse-ai-message.user{align-self:flex-end;background:#4b432b;color:#fff4cf;border:1px solid #766332}
+.loreverse-ai-message.assistant{align-self:flex-start;background:#171d29;color:#edf0f6;border:1px solid #30394b}
+#loreverse-ai-form{display:flex;gap:8px;padding:12px;border-top:1px solid #303342;background:#101521}
+#loreverse-ai-input{margin:0;min-width:0;flex:1;font-size:13px}
+#loreverse-ai-send{border:0;border-radius:11px;padding:0 15px;background:#d4af37;color:#17130a;font-weight:800;cursor:pointer}
+#loreverse-ai-send:disabled{opacity:.55;cursor:wait}
+@media(max-width:700px){#loreverse-ai-launcher{right:14px;bottom:14px}#loreverse-ai-panel{right:10px;bottom:72px;width:calc(100vw - 20px);height:min(70dvh,560px)}}
 </style>
 </head>
 <body><main>
@@ -127,4 +145,13 @@ document.getElementById('logout').onclick=async()=>{const r=await fetch('/auth/l
 document.getElementById('compare-form').addEventListener('submit',async e=>{e.preventDefault();const a=document.getElementById('compare-a').value.trim(),b=document.getElementById('compare-b').value.trim(),out=document.getElementById('compare-result');out.textContent='Харьцуулж байна…';try{const r=await fetch(`/api/compare?a=${encodeURIComponent(a)}&b=${encodeURIComponent(b)}`),d=await r.json();if(!r.ok)throw new Error(d.error||'Харьцуулах боломжгүй');const rows=d.common_games.slice(0,20).map(g=>`<li>${escapeHtml(g.name)} — ${ (g.playerA_playtime_forever/60).toFixed(1)} цаг / ${(g.playerB_playtime_forever/60).toFixed(1)} цаг</li>`).join('');out.innerHTML=`<p>Хамтын тоглоом: ${d.totals.common_games}</p><p>Нийт тоглосон цаг: ${(d.totals.playerA_minutes/60).toFixed(1)} / ${(d.totals.playerB_minutes/60).toFixed(1)}</p><ul>${rows||'<li>Нийтлэг тоглоом олдсонгүй.</li>'}</ul>`;}catch(err){out.textContent=err.message;}});
 load().catch(e=>document.getElementById('error').textContent=e.message);
 </script>
+
+<button id="loreverse-ai-launcher" type="button" aria-controls="loreverse-ai-panel">✦ LOREVERSE AI</button>
+<section id="loreverse-ai-panel" aria-label="LOREVERSE AI туслах" hidden>
+  <header class="loreverse-ai-head"><strong>✦ LOREVERSE AI</strong><button id="loreverse-ai-close" type="button" aria-label="Хаах">×</button></header>
+  <div id="loreverse-ai-status">Монгол хэлээр асуултаа бичнэ үү.</div>
+  <div id="loreverse-ai-messages" aria-live="polite"><div class="loreverse-ai-message assistant">Сайн байна уу. Би LOREVERSE-ийн Монгол хэлтэй тоглоомын туслах. Эхний хувилбарт ерөнхий тоглоомын асуултад хариулна.</div></div>
+  <form id="loreverse-ai-form"><input id="loreverse-ai-input" maxlength="2000" placeholder="Асуултаа бичнэ үү…" autocomplete="off" required><button id="loreverse-ai-send" type="submit">Илгээх</button></form>
+</section>
+<script src="/ai.js" defer></script>
 </body></html>
