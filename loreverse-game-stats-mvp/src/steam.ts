@@ -21,7 +21,7 @@ export function getSteamLoginUrl(): Promise<string> {
   });
 }
 
-export function verifySteamAssertion(request: object): Promise<string> {
+export function verifySteamAssertion(request: Record<string, unknown>): Promise<string> {
   return new Promise((resolve, reject) => {
     relyingParty.verifyAssertion(request, (err: Error | null, result: any) => {
       if (err || !result?.authenticated || typeof result.claimedIdentifier !== "string") {
