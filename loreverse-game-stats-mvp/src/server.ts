@@ -8,6 +8,7 @@ import { z } from "zod";
 import { savePlayer, SQLiteSessionStore } from "./db.js";
 import { getSteamLoginUrl, steamGet, verifySteamAssertion } from "./steam.js";
 import aiRouter from "./ai.js";
+import { catalogRouter } from "./catalog.js";
 
 declare module "express-session" { interface SessionData { steamId?: string } }
 const app = express();
@@ -62,6 +63,7 @@ const ensureSameOrigin: express.RequestHandler = (req, res, next) => {
   next();
 };
 app.use("/api/ai", requireAuth, ensureSameOrigin, aiRouter);
+app.use("/api/catalog", rateLimit(120, 60_000), catalogRouter);
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 app.use(express.static(path.resolve(__dirname, "../public")));
