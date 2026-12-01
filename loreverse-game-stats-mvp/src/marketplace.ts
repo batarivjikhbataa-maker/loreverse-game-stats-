@@ -77,9 +77,9 @@ marketplaceRouter.get("/admin/listings", (req, res) => {
   }
   const rows = db.prepare(`SELECT l.id,l.seller_steam_id AS sellerSteamId,l.game_id AS gameId,l.title,l.description,
     l.price_mnt AS priceMnt,l.account_level AS accountLevel,l.server_region AS serverRegion,l.images_json AS imagesJson,
-    l.created_at AS createdAt,COUNT(r.id) AS reportCount,COALESCE(GROUP_CONCAT(r.reason, " | "), "") AS reportReasons
+    l.created_at AS createdAt,COUNT(r.id) AS reportCount,COALESCE(GROUP_CONCAT(r.reason, ' | '), '') AS reportReasons
     FROM marketplace_listings l LEFT JOIN marketplace_reports r ON r.listing_id=l.id
-    WHERE l.status="pending" GROUP BY l.id ORDER BY l.created_at ASC LIMIT 100`).all() as any[];
+    WHERE l.status='pending' GROUP BY l.id ORDER BY l.created_at ASC LIMIT 100`).all() as any[];
   res.json({listings:rows.map(r=>({...r,images:JSON.parse(r.imagesJson),imagesJson:undefined}))});
 });
 marketplaceRouter.post("/listings", (req, res) => {
