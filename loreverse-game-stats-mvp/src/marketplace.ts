@@ -46,7 +46,7 @@ const listingInput = z.object({
   accountLevel: z.string().trim().max(50).optional().default(""),
   serverRegion: z.string().trim().max(80).optional().default(""),
   images: z.array(z.string().url().max(1000)).max(5).optional().default([]),
-  contactUrl: z.string().url().max(500).optional().or(z.literal(""))
+  contactUrl: z.string().url().max(500).refine(v => new URL(v).hostname === "steamcommunity.com", "Зөвхөн Steam профайлын холбоос зөвшөөрнө").optional().or(z.literal(""))
 });
 const reportInput = z.object({ reason: z.string().trim().min(5).max(500) });
 
@@ -63,7 +63,7 @@ marketplaceRouter.get("/listings", (req, res) => {
   if (search) { where.push("(title LIKE ? OR description LIKE ?)"); params.push(`%${search}%`, `%${search}%`); }
   const total = (db.prepare(`SELECT COUNT(*) AS count FROM marketplace_listings WHERE ${where.join(" AND ")}`).get(...params) as {count:number}).count;
   const rows = db.prepare(`
-    SELECT id, game_id AS gameId, title, description, price_mnt AS priceMnt,
+    SELECT id, seller_steam_id AS sellerSteamId, game_id AS gameId, title, description, price_mnt AS priceMnt,
       account_level AS accountLevel, server_region AS serverRegion,
       images_json AS imagesJson, contact_url AS contactUrl,
       created_at AS createdAt
