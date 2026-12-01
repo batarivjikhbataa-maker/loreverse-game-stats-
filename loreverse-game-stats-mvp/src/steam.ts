@@ -1,17 +1,18 @@
 import openid from "openid";
 
 const { RelyingParty } = openid;
-
 const baseUrl = process.env.BASE_URL || "http://localhost:3000";
-const relyingParty = new RelyingParty(
-  `${baseUrl}/auth/steam/return`,
-  `${baseUrl}/`,
-  true,
-  true,
-  []
-);
+const allowedReturnPaths = new Set(["/", "/marketplace.html"]);
 
-export function getSteamLoginUrl(): Promise<string> {
+function createRelyingParty(returnPath = "/") {
+  const safePath = allowedReturnPaths.has(returnPath) ? returnPath : "/";
+  const returnUrl = new URL("/auth/steam/return", baseUrl);
+  returnUrl.searchParams.set("returnTo", safePath);
+  return new RelyingParty(returnUrl.toString(), `${baseUrl}/`, true, true, []);
+}
+
+export function getSteamLoginUrl(returnPath = "/"): Promise<string> {
+  const relyingParty = createRelyingParty(returnPath);
   return new Promise((resolve, reject) => {
     relyingParty.authenticate(
       "https://steamcommunity.com/openid",
@@ -21,7 +22,8 @@ export function getSteamLoginUrl(): Promise<string> {
   });
 }
 
-export function verifySteamAssertion(request: Record<string, unknown>): Promise<string> {
+export function verifySteamAssertion(request: Record<string, unknown>, returnPath = "/"): Promise<string> {
+  const relyingParty = createRelyingParty(returnPath);
   return new Promise((resolve, reject) => {
     relyingParty.verifyAssertion(request, (err: Error | null, result: any) => {
       if (err || !result?.authenticated || typeof result.claimedIdentifier !== "string") {
